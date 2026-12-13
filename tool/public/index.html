@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Счётчик символов</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <main class="page">
+    <header class="page-header">
+      <div>
+        <h1>Счётчик символов</h1>
+        <p>Выберите язык и вставьте текст из буфера обмена.</p>
+      </div>
+      <fieldset class="theme-switch" aria-label="Цветовая тема">
+        <label><input type="radio" name="theme" value="light" checked><span>Светлая</span></label>
+        <label><input type="radio" name="theme" value="dark"><span>Тёмная</span></label>
+      </fieldset>
+    </header>
+
+    <form class="panel form" novalidate>
+      <div class="toolbar">
+        <div class="language-field">
+          <label for="language">Язык подсчёта</label>
+          <select id="language" required aria-describedby="language-error">
+            <option value="" selected disabled>Выберите язык</option>
+            <option value="ru">Русский</option>
+            <option value="en">Английский</option>
+          </select>
+        </div>
+        <div class="actions">
+          <button id="paste" class="button secondary" type="button" aria-describedby="paste-error">Вставить</button>
+          <button id="count" class="button primary" type="submit" aria-describedby="count-error">Посчитать</button>
+        </div>
+      </div>
+      <p class="error" id="language-error" role="alert"></p>
+      <p class="error" id="paste-error" role="alert"></p>
+      <p class="error" id="count-error" role="alert"></p>
+
+      <div class="text-field">
+        <label for="preview">Текст</label>
+        <textarea id="preview" rows="5" readonly placeholder="Скопируйте текст и нажмите «Вставить»"></textarea>
+      </div>
+
+      <fieldset class="categories">
+        <legend>Что считать</legend>
+        <div id="category-options" class="category-options"></div>
+      </fieldset>
+    </form>
+
+    <p id="restore-error" class="error" role="alert"></p>
+    <section id="result" class="panel result" aria-labelledby="result-heading" hidden>
+      <h2 id="result-heading">Результат подсчёта</h2>
+      <dl class="totals">
+        <div><dt>Всего знаков</dt><dd id="total"></dd></div>
+        <div><dt>Переносов строк</dt><dd id="breaks"></dd></div>
+      </dl>
+      <table id="category-table" aria-label="Число знаков по категориям">
+        <thead><tr><th scope="col">Категория</th><th scope="col">Количество</th></tr></thead>
+        <tbody id="category-rows"></tbody>
+      </table>
+    </section>
+    <p id="status" class="visually-hidden" role="status"></p>
+  </main>
+</body>
+</html>
