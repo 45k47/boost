@@ -54,19 +54,25 @@ button, select, textarea { font: inherit; }
 .page-header p { margin: 10px 0 0; color: var(--muted); }
 
 .theme-switch {
+  min-width: max-content;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.theme-switch legend { padding: 0; margin-bottom: 5px; font-size: .94rem; font-weight: 650; }
+.theme-options {
   display: flex;
   align-items: center;
-  min-width: max-content;
   padding: 4px;
-  margin: 0;
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--inset);
 }
 .theme-switch label { cursor: pointer; }
-.theme-switch span { display: block; padding: 6px 12px; border-radius: 8px; color: var(--muted); font-size: .875rem; }
-.theme-switch :checked + span { background: var(--surface); color: var(--text); font-weight: 650; box-shadow: var(--shadow); }
-.theme-switch :focus-visible + span { outline: 2px solid var(--focus); }
+.theme-option { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 8px; color: var(--muted); font-size: .875rem; }
+.theme-icon { font-size: 1rem; line-height: 1; }
+.theme-switch :checked + .theme-option { background: var(--surface); color: var(--text); font-weight: 650; box-shadow: var(--shadow); }
+.theme-switch :focus-visible + .theme-option { outline: 2px solid var(--focus); }
 
 .panel { padding: clamp(16px, 4vw, 28px); border: 1px solid var(--border); border-radius: 18px; background: var(--surface); box-shadow: var(--shadow); }
 .toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 16px; }

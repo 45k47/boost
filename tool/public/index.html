@@ -12,11 +12,20 @@
     <header class="page-header">
       <div>
         <h1>Счётчик символов</h1>
-        <p>Выберите язык и вставьте текст из буфера обмена.</p>
+        <p>Выберите язык, затем введите или вставьте текст.</p>
       </div>
-      <fieldset class="theme-switch" aria-label="Цветовая тема">
-        <label><input type="radio" name="theme" value="light" checked><span>Светлая</span></label>
-        <label><input type="radio" name="theme" value="dark"><span>Тёмная</span></label>
+      <fieldset class="theme-switch">
+        <legend>Тема</legend>
+        <div class="theme-options">
+          <label>
+            <input type="radio" name="theme" value="light" checked>
+            <span class="theme-option"><span class="theme-icon" aria-hidden="true">☀︎</span>Светлая</span>
+          </label>
+          <label>
+            <input type="radio" name="theme" value="dark">
+            <span class="theme-option"><span class="theme-icon" aria-hidden="true">☾</span>Тёмная</span>
+          </label>
+        </div>
       </fieldset>
     </header>
 
@@ -41,7 +50,7 @@
 
       <div class="text-field">
         <label for="preview">Текст</label>
-        <textarea id="preview" rows="5" readonly placeholder="Скопируйте текст и нажмите «Вставить»"></textarea>
+        <textarea id="preview" rows="5" placeholder="Введите или вставьте текст" aria-describedby="paste-error"></textarea>
       </div>
 
       <fieldset class="categories">

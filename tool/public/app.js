@@ -15,7 +15,7 @@ const categories = [
 
 const form = document.querySelector('form');
 const language = document.querySelector('#language');
-const preview = document.querySelector('#preview');
+const textField = document.querySelector('#preview');
 const pasteButton = document.querySelector('#paste');
 const countButton = document.querySelector('#count');
 const categoryOptions = document.querySelector('#category-options');
@@ -33,6 +33,9 @@ const status = document.querySelector('#status');
 const formatNumber = new Intl.NumberFormat('ru-RU');
 
 let sourceText = '';
+let textRevision = 0;
+let pendingPaste = null;
+let clipboardRequest = null;
 let currentResult = null;
 let busy = false;
 
@@ -88,6 +91,31 @@ function clearResult() {
   status.textContent = '';
 }
 
+function updateSourceText(text) {
+  sourceText = text;
+  textRevision += 1;
+  pendingPaste = null;
+  pasteError.textContent = '';
+  countError.textContent = '';
+  clearResult();
+}
+
+function sourceOffset(fieldOffset) {
+  let offset = fieldOffset;
+  // The field's selection uses LF-normalized offsets.
+  for (const { index } of sourceText.matchAll(/\r\n/g)) {
+    if (index >= offset) break;
+    offset += 1;
+  }
+  return offset;
+}
+
+function joinSourceText(left, right) {
+  // Keep the two visible line breaks separate at an insertion boundary.
+  if (left.endsWith('\r') && right.startsWith('\n')) return left.slice(0, -1) + '\n' + right;
+  return left + right;
+}
+
 function setBusy(isBusy) {
   busy = isBusy;
   language.disabled = isBusy;
@@ -107,26 +135,52 @@ language.addEventListener('change', () => {
   if (currentResult?.language !== language.value) clearResult();
 });
 
+textField.addEventListener('paste', (event) => {
+  const clipboardText = event.clipboardData?.getData('text/plain');
+  const { selectionStart, selectionEnd } = textField;
+  const before = sourceText.slice(0, sourceOffset(selectionStart));
+  const after = sourceText.slice(sourceOffset(selectionEnd));
+  pendingPaste = clipboardText ? joinSourceText(joinSourceText(before, clipboardText), after) : null;
+});
+
+textField.addEventListener('input', (event) => {
+  if (clipboardRequest) {
+    clipboardRequest = null;
+    setBusy(false);
+  }
+  const { value } = textField;
+  // Keep the clipboard line endings if the native paste produced the expected field value.
+  const pastedText = event.inputType === 'insertFromPaste' ? pendingPaste : null;
+  updateSourceText(pastedText?.replace(/\r\n?/g, '\n') === value ? pastedText : value);
+});
+
 pasteButton.addEventListener('click', async () => {
   if (busy) return;
+  const request = Symbol();
+  clipboardRequest = request;
   pasteError.textContent = '';
   countError.textContent = '';
   setBusy(true);
   try {
     const clipboardText = await navigator.clipboard.readText();
+    if (clipboardRequest !== request) return;
     if (clipboardText.length === 0) {
-      pasteError.textContent = 'В буфере обмена нет текста. Скопируйте текст и попробуйте ещё раз.';
+      pasteError.textContent = 'В буфере обмена нет текста. Скопируйте текст или введите его в поле.';
       return;
     }
-    // The preview normalizes line endings. Count using the unchanged clipboard string.
-    sourceText = clipboardText;
-    preview.value = sourceText;
-    clearResult();
+    textField.value = clipboardText;
+    updateSourceText(clipboardText);
     status.textContent = 'Текст вставлен.';
   } catch {
-    pasteError.textContent = 'Не удалось прочитать буфер обмена. Разрешите браузеру доступ к буферу и попробуйте ещё раз.';
+    if (clipboardRequest === request) {
+      pasteError.textContent = 'Нет доступа к буферу обмена. Вставьте текст прямо в поле через ⌘V или Ctrl+V либо введите его.';
+      textField.focus();
+    }
   } finally {
-    setBusy(false);
+    if (clipboardRequest === request) {
+      clipboardRequest = null;
+      setBusy(false);
+    }
   }
 });
 
@@ -141,11 +195,12 @@ form.addEventListener('submit', async (event) => {
     return;
   }
   if (sourceText.length === 0) {
-    pasteError.textContent = 'Вставьте текст для подсчёта.';
-    pasteButton.focus();
+    pasteError.textContent = 'Введите или вставьте текст для подсчёта.';
+    textField.focus();
     return;
   }
 
+  const revision = textRevision;
   setBusy(true);
   countButton.textContent = 'Считаем…';
   try {
@@ -155,13 +210,16 @@ form.addEventListener('submit', async (event) => {
       body: JSON.stringify({ text: sourceText, language: language.value }),
     });
     const result = await response.json();
+    if (revision !== textRevision) return;
     if (!response.ok) {
       countError.textContent = result.message;
       return;
     }
     showResult(result);
   } catch {
-    countError.textContent = 'Связь с приложением прервалась. Попробуйте посчитать ещё раз.';
+    if (revision === textRevision) {
+      countError.textContent = 'Связь с приложением прервалась. Попробуйте посчитать ещё раз.';
+    }
   } finally {
     countButton.textContent = 'Посчитать';
     setBusy(false);
@@ -173,11 +231,11 @@ async function restoreResult() {
     const response = await fetch('/api/result');
     if (!response.ok) throw new Error('Result unavailable');
     const result = await response.json();
-    if (result && language.value === '' && sourceText.length === 0 && !currentResult) {
+    if (result && language.value === '' && textRevision === 0 && !currentResult) {
       showResult(result, true);
     }
   } catch {
-    if (sourceText.length === 0 && !currentResult) {
+    if (textRevision === 0 && !currentResult) {
       restoreError.textContent = 'Не удалось загрузить последний результат. Обновите страницу или посчитайте новый текст.';
     }
   }
