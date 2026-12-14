@@ -47,10 +47,10 @@ async function latest() {
   return response.json();
 }
 
-function submit(body) {
+function submit(body, headers = {}) {
   return fetch(`${origin}/api/result`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...headers },
     body: JSON.stringify(body),
   });
 }
@@ -78,6 +78,17 @@ test('Страница доступна, пустая база возвраща�
   assert.equal(response.status, 200);
   assert.match(await response.text(), /<title>Счётчик символов<\/title>/);
   assert.equal(await latest(), null);
+});
+
+test('Восстановление записывает сводку только в пустое хранилище', async () => {
+  const guard = { 'If-None-Match': '*' };
+  const responses = await Promise.all([
+    submit({ text: 'тест', language: 'ru' }, guard),
+    submit({ text: 'a', language: 'en' }, guard),
+  ]);
+  assert.deepEqual(responses.map((response) => response.status).sort(), [200, 412]);
+  const saved = await responses.find((response) => response.ok).json();
+  assert.deepEqual(await latest(), saved);
 });
 
 test('Оба контрольных примера из брифа', async () => {

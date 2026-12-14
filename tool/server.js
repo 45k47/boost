@@ -1,6 +1,6 @@
 import express from 'express';
 import { randomUUID } from 'node:crypto';
-import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
+import { link, mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { countCharacters, isSupportedLanguage } from './counter.js';
@@ -12,15 +12,19 @@ const publicDir = fileURLToPath(new URL('./public/', import.meta.url));
 const dataDir = process.env.DATA_DIR ? resolve(process.env.DATA_DIR) : fileURLToPath(new URL('./data/', import.meta.url));
 const dbFile = resolve(dataDir, 'db.json');
 
-async function saveResult(result) {
+async function saveResult(result, onlyIfMissing) {
   await mkdir(dataDir, { recursive: true });
   const temporary = resolve(dataDir, `.db.${randomUUID()}.tmp`);
   try {
     await writeFile(temporary, `${JSON.stringify(result)}\n`, { flag: 'wx', mode: 0o600 });
-    await rename(temporary, dbFile);
-  } catch (error) {
+    if (onlyIfMissing) {
+      // Creating the link is atomic and fails if another result already exists.
+      await link(temporary, dbFile);
+    } else {
+      await rename(temporary, dbFile);
+    }
+  } finally {
     await unlink(temporary).catch(() => {});
-    throw error;
   }
 }
 
@@ -49,7 +53,15 @@ app.post('/api/result', express.json({ limit: '5mb' }), async (request, response
   }
 
   const result = countCharacters(text, language);
-  await saveResult(result);
+  const onlyIfMissing = request.get('If-None-Match') === '*';
+  try {
+    await saveResult(result, onlyIfMissing);
+  } catch (error) {
+    if (onlyIfMissing && error.code === 'EEXIST') {
+      return response.status(412).json({ message: 'Сохранённый результат уже есть.' });
+    }
+    throw error;
+  }
   response.json(result);
 });
 

@@ -22,9 +22,7 @@ const categoryOptions = document.querySelector('#category-options');
 const languageError = document.querySelector('#language-error');
 const pasteError = document.querySelector('#paste-error');
 const countError = document.querySelector('#count-error');
-const restoreError = document.querySelector('#restore-error');
 const resultPanel = document.querySelector('#result');
-const resultHeading = document.querySelector('#result-heading');
 const total = document.querySelector('#total');
 const breaks = document.querySelector('#breaks');
 const categoryTable = document.querySelector('#category-table');
@@ -71,22 +69,17 @@ function renderRows() {
   categoryTable.hidden = rows.length === 0;
 }
 
-function showResult(result, restored = false) {
+function showResult(result) {
   currentResult = result;
-  restoreError.textContent = '';
-  const resultLanguage = result.language === 'ru' ? 'русский' : 'английский';
-  const heading = restored ? `Последний результат · ${resultLanguage}` : 'Результат подсчёта';
-  resultHeading.textContent = heading;
   total.textContent = formatNumber.format(result.total);
   breaks.textContent = formatNumber.format(result.lineBreaks);
   renderRows();
   resultPanel.hidden = false;
-  status.textContent = `${heading}. Всего знаков ${total.textContent}, переносов строк ${breaks.textContent}.`;
+  status.textContent = `Всего знаков ${total.textContent}, переносов строк ${breaks.textContent}.`;
 }
 
 function clearResult() {
   currentResult = null;
-  restoreError.textContent = '';
   resultPanel.hidden = true;
   status.textContent = '';
 }
@@ -225,20 +218,3 @@ form.addEventListener('submit', async (event) => {
     setBusy(false);
   }
 });
-
-async function restoreResult() {
-  try {
-    const response = await fetch('/api/result');
-    if (!response.ok) throw new Error('Result unavailable');
-    const result = await response.json();
-    if (result && language.value === '' && textRevision === 0 && !currentResult) {
-      showResult(result, true);
-    }
-  } catch {
-    if (textRevision === 0 && !currentResult) {
-      restoreError.textContent = 'Не удалось загрузить последний результат. Обновите страницу или посчитайте новый текст.';
-    }
-  }
-}
-
-restoreResult();
